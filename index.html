@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#70c5ce">
+<title>Sky Hopper — Flappy Bird</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#152b3b;touch-action:manipulation}
+body{display:grid;place-items:center;padding:12px}
+.game{position:relative;width:min(100%,480px);height:min(92dvh,760px);min-height:420px;border:4px solid #17394a;border-radius:22px;overflow:hidden;box-shadow:0 24px 80px #0008;background:#70c5ce}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.hud{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:center;pointer-events:none;color:#fff;text-shadow:0 2px 4px #17414b;font-weight:900}
+.pill{background:#143b4b99;border:1px solid #ffffff55;border-radius:999px;padding:7px 13px;font-size:13px}
+.score{font-size:clamp(32px,10vw,52px);line-height:1}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#12313a55;padding:24px}
+.panel{width:min(100%,330px);text-align:center;padding:26px 22px;border:2px solid #ffffff8a;border-radius:24px;background:linear-gradient(160deg,#fffef0f5,#d8f6edF2);color:#183b48;box-shadow:0 16px 40px #1239}
+h1{margin:0 0 8px;font-size:34px;letter-spacing:-1.5px}p{margin:8px 0 18px;line-height:1.5;color:#45616a}
+button{border:0;border-radius:14px;padding:13px 24px;background:#ff9f43;color:#47250b;font-weight:900;font-size:17px;box-shadow:0 5px 0 #d87525;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #d87525}
+.hint{font-size:12px;margin:16px 0 0;color:#54727a}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main class="game" aria-label="Flappy-style bird game">
+<canvas id="game" aria-label="Game area"></canvas>
+<div class="hud"><div class="pill">SKY HOPPER</div><div class="score" id="score">0</div><div class="pill" id="best">BEST 0</div></div>
+<div class="overlay" id="overlay"><section class="panel"><h1 id="heading">Sky Hopper</h1><p id="message">Tap, click, or press Space to flap. Fly through the gaps and don't hit the pipes!</p><button id="start">Play game</button><div class="hint">SPACE / CLICK / TAP TO FLAP</div></section></div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+const overlay=document.getElementById('overlay'),heading=document.getElementById('heading'),message=document.getElementById('message'),startBtn=document.getElementById('start');
+let W=480,H=700,dpr=1,state='ready',bird,pipes,score,best=Number(localStorage.getItem('skyHopperBest')||0),last=0,spawn=0,groundOffset=0;
+bestEl.textContent='BEST '+best;
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(state!=='playing')draw();}
+function reset(){bird={x:W*.29,y:H*.43,vy:0,r:13,rot:0};pipes=[];score=0;spawn=0;groundOffset=0;scoreEl.textContent='0';}
+function begin(){reset();state='playing';overlay.classList.add('hidden');bird.vy=-390;last=performance.now();requestAnimationFrame(loop);}
+function flap(){if(state==='ready'){begin();return}if(state==='over')return;bird.vy=-390;}
+function end(){state='over';heading.textContent='Game over!';message.textContent='You scored '+score+'. Think you can beat your best?';startBtn.textContent='Play again';overlay.classList.remove('hidden');}
+function addPipe(){const gap=Math.max(142,Math.min(178,H*.25)),margin=80,top=margin+Math.random()*(H-220-gap);pipes.push({x:W+45,top,gap,w:66,passed:false});}
+function update(dt){const speed=190+Math.min(score*3,90);bird.vy+=1250*dt;bird.y+=bird.vy*dt;bird.rot=Math.min(.9,Math.max(-.55,bird.vy/520));spawn+=dt;if(spawn>1.45){spawn=0;addPipe()}for(const p of pipes){p.x-=speed*dt;if(!p.passed&&p.x+p.w<bird.x){p.passed=true;score++;scoreEl.textContent=score;if(score>best){best=score;localStorage.setItem('skyHopperBest',best);bestEl.textContent='BEST '+best}}}
+pipes=pipes.filter(p=>p.x+p.w>-10);groundOffset=(groundOffset+speed*dt)%32;
+const ground=H-54;if(bird.y-bird.r<0||bird.y+bird.r>ground)end();
+for(const p of pipes){const within=bird.x+bird.r>p.x&&bird.x-bird.r<p.x+p.w;if(within&&(bird.y-bird.r<p.top||bird.y+bird.r>p.top+p.gap))end();}
+}
+function draw(){ctx.clearRect(0,0,W,H);
+const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#69c5d1');sky.addColorStop(1,'#c4edf0');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#ffffff55';for(let i=0;i<4;i++){let x=((i*143+W*.15)%(W+100));let y=H*(.15+(i%3)*.13);cloud(x,y,1+(i%2)*.25)}
+for(const p of pipes){pipe(p.x,0,p.w,p.top,true);pipe(p.x,p.top+p.gap,p.w,H-54-(p.top+p.gap),false)}
+ctx.fillStyle='#d6c078';ctx.fillRect(0,H-54,W,54);ctx.fillStyle='#a8d64c';ctx.fillRect(0,H-58,W,9);ctx.fillStyle='#8dbb3d';for(let x=-groundOffset;x<W;x+=32){ctx.fillRect(x,H-47,16,4);ctx.fillRect(x+16,H-30,16,4)}
+if(bird){ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(bird.rot);ctx.fillStyle='#f7c844';ctx.strokeStyle='#9c6a20';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,15,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,-6,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(9,-6,2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f27b35';ctx.beginPath();ctx.moveTo(12,1);ctx.lineTo(23,4);ctx.lineTo(12,7);ctx.closePath();ctx.fill();ctx.fillStyle='#e99e2c';ctx.beginPath();ctx.ellipse(-5,5,7,4,-.5,0,Math.PI*2);ctx.fill();ctx.restore();}
+}
+function cloud(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#ffffffa8';ctx.beginPath();ctx.arc(0,8,15,0,Math.PI*2);ctx.arc(18,0,20,0,Math.PI*2);ctx.arc(39,9,14,0,Math.PI*2);ctx.fill();ctx.restore()}
+function pipe(x,y,w,h,top){if(h<=0)return;ctx.fillStyle='#45b94d';ctx.strokeStyle='#247d3a';ctx.lineWidth=3;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);ctx.fillStyle='#7be05f';ctx.fillRect(x+8,y,9,h);const cap=17,cy=top?y+h-cap:y;ctx.fillStyle='#55ca50';ctx.fillRect(x-5,cy,w+10,cap);ctx.strokeRect(x-5,cy,w+10,cap);ctx.fillStyle='#8be66c';ctx.fillRect(x+4,cy+3,8,cap-6)}
+function loop(t){if(state!=='playing')return;const dt=Math.min((t-last)/1000,.035);last=t;update(dt);draw();if(state==='playing')requestAnimationFrame(loop)}
+startBtn.addEventListener('click',begin);canvas.addEventListener('pointerdown',e=>{e.preventDefault();flap()});document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();flap()}});
+window.addEventListener('resize',resize);resize();reset();draw();
+})();
+</script>
+</body>
+</html>
