@@ -23,7 +23,7 @@ npm run build
 npm run preview
 ```
 
-Three.js is resolved through the import map in `index.html` using the jsDelivr `three@latest` module URL, as required. The rest of the app is served locally by Vite.
+Three.js and its addon modules are resolved through the import map in `index.html` using jsDelivr `three@latest` URLs. A tiny Vite resolver preserves those bare imports in both the dev server and production build; the rest of the app is served locally by Vite.
 
 ## Phase 1 checkpoint
 
