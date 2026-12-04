@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05080d" />
+    <meta name="description" content="A cinematic real-time rainy night street scene." />
+    <title>Rainy Street — Phase 01</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@latest/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="stage" aria-label="Rainy Street 3D scene">
+      <canvas id="scene" aria-label="3D scene canvas"></canvas>
+      <div class="wet-glass" aria-hidden="true"></div>
+
+      <div class="hud">
+        <div class="hud__brand">
+          <span class="hud__mark" aria-hidden="true"></span>
+          <div>
+            <p class="hud__eyebrow">ATMOSPHERE STUDY / 001</p>
+            <h1>RAINY STREET</h1>
+          </div>
+        </div>
+        <div class="hud__status" id="status" role="status">PHASE 01 · INITIALIZING</div>
+      </div>
+
+      <div class="loading" id="loading" role="status" aria-live="polite">
+        <span class="loading__line" aria-hidden="true"></span>
+        <p class="loading__eyebrow">SCENE INITIALIZATION</p>
+        <p class="loading__title">Night is settling in.</p>
+        <p class="loading__hint">PHASE 01 / RENDERER SCAFFOLD</p>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
